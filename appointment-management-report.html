@@ -1,0 +1,2282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Appointment Management Report — Transport Portal</title>
+  <link rel="stylesheet" href="https://unpkg.com/primeicons@7.0.0/primeicons.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <style>
+    :root {
+      --primary-color: #3b82f6;
+      --text-color: #4b5563;
+      --text-color-secondary: #6b7280;
+      --surface-border: #dee2e6;
+      --section-gap: 1rem;
+      --status-created: #334155;
+      --status-confirmed: #15803d;
+      --status-rejected: #b91c1c;
+      --status-completed: #7e22ce;
+      --tooltip-bg: #1e293b;
+      --tooltip-color: #f8fafc;
+      --tooltip-radius: 6px;
+      --tooltip-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f8fafc;
+      color: var(--text-color);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .page-wrap { max-width: 1400px; margin: 0 auto; padding: 1.25rem; }
+    .breadcrumb {
+      font-size: 0.8rem;
+      color: var(--text-color-secondary);
+      margin-bottom: 0.35rem;
+    }
+    .breadcrumb a {
+      color: var(--text-color-secondary);
+      text-decoration: none;
+      cursor: default;
+    }
+    .page-title {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 1rem;
+    }
+
+    .criteria-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 0.75rem;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      padding: 0.75rem 1rem;
+      margin-bottom: var(--section-gap);
+      overflow: visible;
+    }
+    .criteria-bar:has(.form-error.visible) {
+      padding-bottom: 2.75rem;
+    }
+    .criteria-bar.is-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      background: white;
+    }
+    .criteria-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 0;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .criteria-field label {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-color);
+      white-space: nowrap;
+    }
+    .criteria-field label .required { color: #b91c1c; }
+    .criteria-field--customer { width: 240px; max-width: 240px; flex: 0 0 240px; }
+    .criteria-field--date { width: 140px; max-width: 140px; flex: 0 0 140px; }
+    .criteria-field--search { flex-shrink: 0; }
+    .criteria-field--search::before {
+      content: '';
+      display: block;
+      height: 1.05rem;
+      margin-bottom: 0.25rem;
+    }
+    .criteria-bar .form-error {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      margin-top: 0.2rem;
+      font-size: 0.7rem;
+      color: #b91c1c;
+      line-height: 1.2;
+      display: none;
+    }
+    .criteria-bar .form-error.visible { display: block; }
+    .form-input {
+      width: 100%;
+      min-height: 2.25rem;
+      padding: 0.4rem 0.65rem;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      color: var(--text-color);
+      background: white;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 2px rgba(59,130,246,0.15);
+    }
+    .form-input.invalid { border-color: #b91c1c; }
+    .form-input[readonly] {
+      cursor: pointer;
+      background: #fff;
+    }
+
+    .multiselect { position: relative; width: 100%; max-width: 100%; }
+    .multiselect-trigger {
+      width: 100%;
+      min-height: 2.25rem;
+      padding: 0.25rem 0.5rem;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      background: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .multiselect-trigger.invalid { border-color: #b91c1c; }
+    .multiselect-values {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 0.25rem;
+      overflow: hidden;
+    }
+    .multiselect-placeholder {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .multiselect-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      padding: 0.15rem 0.4rem;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      line-height: 1.2;
+      flex-shrink: 1;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .multiselect-chip button {
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: inherit;
+      padding: 0.15rem;
+      font-size: 0.7rem;
+      min-width: 1.25rem;
+      min-height: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .multiselect-chip--more {
+      background: #f1f5f9;
+      color: var(--text-color-secondary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .multiselect-arrow {
+      flex-shrink: 0;
+      color: var(--text-color-secondary);
+      pointer-events: none;
+      font-size: 0.85rem;
+    }
+    .multiselect-panel {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      z-index: 100;
+      max-height: 200px;
+      overflow-y: auto;
+      display: none;
+    }
+    .multiselect-panel.open { display: block; }
+    .multiselect-option {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.65rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .multiselect-option:hover { background: #f8fafc; }
+    .multiselect-option input { cursor: pointer; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.5rem 1rem;
+      min-height: 2.25rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      background: white;
+      transition: background 0.15s, opacity 0.15s;
+      font-family: inherit;
+      color: #495057;
+      font-weight: 400;
+    }
+    .btn:hover:not(:disabled) { background: #f1f5f9; }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .btn-primary {
+      font-weight: 600;
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+    .btn-primary:hover:not(:disabled) { background: #2563eb; }
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .page-wrap.is-loading { pointer-events: none; }
+
+    .loader-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1200;
+      backdrop-filter: blur(1px);
+    }
+    .loader-overlay.hidden { display: none; }
+    .loader-card {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+      padding: 1rem 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: #334155;
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+    .loader-card .pi { font-size: 1.1rem; color: #3b82f6; }
+
+    .dashboard-area { min-height: 200px; }
+    .dashboard-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 1.5rem;
+      text-align: center;
+      color: var(--text-color-secondary);
+      background: transparent;
+    }
+    .dashboard-placeholder .pi {
+      font-size: 2.5rem;
+      color: #cbd5e1;
+      margin-bottom: 0.75rem;
+    }
+    .dashboard-placeholder p { font-size: 0.95rem; }
+
+    .dashboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: var(--section-gap);
+    }
+    .dashboard-header h2 {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-color);
+    }
+    .dashboard-period {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.35rem 0.75rem;
+      background: #ffffff;
+      color: var(--text-color);
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .card {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      padding: 1rem;
+    }
+    #tableCard {
+      padding: 0;
+      overflow: hidden;
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-color);
+      margin: 0 -1rem 0.75rem;
+      padding: 0 1rem 0.5rem;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .data-table-split {
+      display: flex;
+      align-items: flex-start;
+      margin: 0;
+      width: 100%;
+    }
+    .data-table-frozen-pane {
+      flex: 0 0 auto;
+      background: #fff;
+      border-right: 1px solid #e2e8f0;
+      box-shadow: 1px 0 4px -2px rgba(15, 23, 42, 0.05);
+      z-index: 2;
+      position: relative;
+    }
+    .data-table-scroll-pane {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .data-table {
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    .data-table--frozen {
+      table-layout: fixed;
+      width: 464px;
+    }
+    .data-table--scroll {
+      table-layout: fixed;
+      width: 2725px;
+      min-width: 2725px;
+    }
+    .data-table th,
+    .data-table td {
+      padding: 0.65rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+      box-sizing: border-box;
+    }
+    .data-table thead th {
+      overflow: visible;
+      white-space: normal;
+      word-break: normal;
+      overflow-wrap: normal;
+      hyphens: manual;
+      line-height: 1.3;
+    }
+    .data-table td {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: var(--text-color);
+      background: inherit;
+    }
+    .data-table thead tr.header-row {
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .data-table thead tr.header-row th {
+      background: #f8fafc;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: #334155;
+      letter-spacing: 0.01em;
+      vertical-align: middle;
+    }
+    .data-table thead tr.header-row th.sortable {
+      cursor: default;
+    }
+    .data-table thead tr.header-row th.sortable:hover {
+      background: #f1f5f9;
+    }
+    .data-table thead tr.filter-row {
+      background: #f8fafc;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    .data-table thead tr.filter-row th.filter-cell {
+      background: #f8fafc;
+      padding: 4px 8px 8px;
+      font-weight: 400;
+      vertical-align: middle;
+    }
+    .col-header-content {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      max-width: 100%;
+    }
+    .col-header-text {
+      white-space: normal;
+      word-break: normal;
+      overflow-wrap: normal;
+      line-height: 1.3;
+    }
+    .sort-icon {
+      font-size: 0.8rem;
+      color: #64748b;
+      flex-shrink: 0;
+    }
+    .table-filter-field {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .table-filter-input {
+      flex: 1;
+      height: 30px;
+      min-width: 0;
+      width: 100%;
+      padding: 0 8px;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.8125rem;
+      color: var(--text-color);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .table-filter-input:focus {
+      border-color: var(--primary-color);
+    }
+    .table-filter-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: #64748b;
+      cursor: default;
+      font-size: 0.7rem;
+      padding: 0;
+      transition: background 0.15s, color 0.15s;
+    }
+    .table-filter-btn:hover {
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .data-table tbody tr {
+      background: #fff;
+      transition: background 0.2s;
+    }
+    .data-table tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+    .data-table tbody tr:hover td {
+      background: #f1f5f9;
+    }
+    .data-table--frozen td:nth-child(1),
+    .data-table--frozen th:nth-child(1) { width: 176px; max-width: 176px; }
+    .data-table--frozen td:nth-child(2),
+    .data-table--frozen th:nth-child(2) { width: 168px; max-width: 168px; }
+    .data-table--frozen td:nth-child(3),
+    .data-table--frozen th:nth-child(3) { width: 120px; max-width: 120px; }
+    .data-table--scroll .col-execution {
+      min-width: 185px;
+      width: 185px;
+    }
+    .cell-truncate {
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cell-truncate[title] { cursor: pointer; }
+    .data-table .col-special-req {
+      max-width: 170px;
+    }
+    .data-table .col-special-req .cell-truncate {
+      display: block;
+      max-width: 100%;
+      cursor: pointer;
+    }
+    .table-hover-tooltip {
+      position: fixed;
+      z-index: 10002;
+      max-width: min(320px, calc(100vw - 16px));
+      padding: 0.5rem 0.65rem;
+      background: var(--tooltip-bg);
+      color: var(--tooltip-color);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      border-radius: var(--tooltip-radius);
+      box-shadow: var(--tooltip-shadow);
+      pointer-events: none;
+      white-space: normal;
+      word-break: break-word;
+    }
+    .table-hover-tooltip[hidden] { display: none !important; }
+
+    .table-paginator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      margin: 0;
+      border-top: 1px solid #e2e8f0;
+      background: #fff;
+    }
+    .table-paginator__cluster {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.15rem;
+    }
+    .table-paginator__pages {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.15rem;
+    }
+    .table-pag-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2rem;
+      height: 2rem;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: #64748b;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 400;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      line-height: 1;
+      padding: 0;
+    }
+    .table-pag-btn.table-pag-nav {
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 4px;
+    }
+    .table-pag-btn.table-pag-nav .pi { font-size: 0.7rem; }
+    .table-pag-btn:hover:not(:disabled):not(.is-active) {
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .table-pag-btn.is-active {
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .table-pag-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+      pointer-events: none;
+    }
+    .table-paginator__size {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 0.5rem;
+    }
+    .table-paginator__select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .table-paginator__select {
+      appearance: none;
+      height: 36px;
+      min-width: 4.5rem;
+      padding: 0 1.75rem 0 0.75rem;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.875rem;
+      color: var(--text-color);
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .table-paginator__select:hover,
+    .table-paginator__select:focus {
+      border-color: var(--primary-color);
+    }
+    .table-paginator__select-icon {
+      position: absolute;
+      right: 0.65rem;
+      pointer-events: none;
+      font-size: 0.7rem;
+      color: #64748b;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .status-dot--created { background: var(--status-created); }
+    .status-dot--confirmed { background: var(--status-confirmed); }
+    .status-dot--rejected { background: var(--status-rejected); }
+    .status-dot--completed { background: var(--status-completed); }
+
+    .execution-pill {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 500;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .execution-pill--on-time {
+      background: #dbeafe;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+    .execution-pill--ahead {
+      background: #dcfce7;
+      color: #15803d;
+      border-color: #bbf7d0;
+    }
+    .execution-pill--out {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+    .execution-pill--na {
+      background: #f1f5f9;
+      color: var(--text-color-secondary);
+      border-color: #e2e8f0;
+    }
+
+    .table-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 500;
+      line-height: 1.2;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .table-badge .pi {
+      font-size: 0.78rem;
+      flex-shrink: 0;
+    }
+    .table-badge--priority {
+      background: #fffbeb;
+      color: #b45309;
+      border-color: #fde68a;
+    }
+    .table-badge--priority .pi { color: #f59e0b; }
+    .table-badge--neutral {
+      background: #f1f5f9;
+      color: var(--text-color-secondary);
+      border-color: #e2e8f0;
+    }
+    .table-badge--type-entry,
+    .table-badge--type-exit {
+      background: #f8fafc;
+      color: #475569;
+      border-color: #e2e8f0;
+    }
+    .table-badge--type-entry .pi,
+    .table-badge--type-exit .pi { color: #64748b; }
+    .table-badge--incident {
+      background: #eff6ff;
+      color: var(--primary-color);
+      border-color: #bfdbfe;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 600;
+    }
+    .table-badge--incident .pi { color: var(--primary-color); }
+    .table-badge--incident:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+      color: #2563eb;
+    }
+    .table-badge--incident:hover .pi { color: #2563eb; }
+
+    .incidents-link {
+      padding: 0.2rem 0.55rem;
+      text-decoration: none;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10001;
+      padding: 1rem;
+    }
+    .modal-overlay.hidden { display: none; }
+    .modal {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      max-width: 540px;
+      width: 100%;
+      overflow: hidden;
+      max-height: calc(100vh - 2rem);
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid #e2e8f0;
+      font-weight: 600;
+      font-size: 1.05rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .modal-close-icon {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      color: var(--text-color-secondary);
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+    .modal-close-icon:hover { color: var(--text-color); }
+    .modal-body {
+      padding: 1.25rem;
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+    }
+    .modal-section {
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-top: 0.75rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .modal-body > .modal-section:first-child { margin-top: 0; }
+    .modal-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.9rem;
+    }
+    .modal-row span:first-child {
+      color: var(--text-color-secondary);
+      flex-shrink: 0;
+    }
+    .modal-row .incident-value {
+      text-align: right;
+      max-width: 58%;
+      word-wrap: break-word;
+    }
+    .incidents-carousel-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.2rem;
+      padding: 0.35rem 0 0.65rem;
+    }
+    .incidents-carousel-nav button {
+      background: none;
+      border: none;
+      padding: 0.25rem 0.2rem;
+      cursor: pointer;
+      color: var(--text-color-secondary);
+      font-size: 1rem;
+    }
+    .incidents-carousel-nav button:hover:not(:disabled) { color: var(--text-color); }
+    .incidents-carousel-nav button:disabled { opacity: 0.35; cursor: not-allowed; }
+    .incidents-carousel-counter {
+      margin: 0 0.1rem;
+      font-size: 0.9rem;
+      min-width: 2rem;
+      text-align: center;
+    }
+    .incident-photo-error { color: #dc2626; text-align: right; }
+    .incident-photo-thumb {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+      cursor: pointer;
+      display: block;
+      margin-left: auto;
+    }
+    .photo-viewer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10002;
+      padding: 0.75rem;
+    }
+    .photo-viewer-overlay.hidden { display: none; }
+    .photo-viewer-panel {
+      background: white;
+      border-radius: 8px;
+      width: calc(100vw - 1.5rem);
+      height: calc(100vh - 1.5rem);
+      max-width: calc(100vw - 1.5rem);
+      max-height: calc(100vh - 1.5rem);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    }
+    .photo-viewer-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .photo-viewer-toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    .photo-viewer-icon-btn {
+      width: 2.5rem;
+      height: 2.5rem;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text-color-secondary);
+      cursor: pointer;
+      font-size: 1.1rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    .photo-viewer-icon-btn:hover {
+      background: #f3f4f6;
+      color: var(--text-color);
+    }
+    .photo-viewer-icon-btn .pi { font-size: 1.1rem; }
+    .photo-viewer-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.85rem;
+      min-height: 2.25rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: white;
+      color: #495057;
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    .photo-viewer-download:hover {
+      background: #f8fafc;
+      color: #374151;
+    }
+    .photo-viewer-download .pi { font-size: 1rem; }
+    .photo-viewer-close {
+      background: none;
+      border: none;
+      padding: 0.25rem;
+      margin-left: auto;
+      flex-shrink: 0;
+      cursor: pointer;
+      color: var(--text-color-secondary);
+      font-size: 1.25rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .photo-viewer-close:hover { color: var(--text-color); }
+    .photo-viewer-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem;
+      background: #f8fafc;
+    }
+    .photo-viewer-stage img {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      transform-origin: center center;
+      transition: transform 0.15s ease;
+    }
+
+    @media (max-width: 992px) {
+      .criteria-bar { gap: 0.6rem; }
+      .criteria-field--customer { width: calc(50% - 0.4rem); max-width: none; flex: 0 0 calc(50% - 0.4rem); }
+      .criteria-field--date { width: calc(25% - 0.4rem); max-width: none; flex: 0 0 calc(25% - 0.4rem); }
+      .criteria-field--search { width: 100%; flex: 0 0 100%; }
+      .criteria-field--search .btn { width: 100%; justify-content: center; }
+    }
+    @media (max-width: 576px) {
+      .criteria-field--customer,
+      .criteria-field--date { width: 100%; max-width: none; flex: 0 0 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap" id="app">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="#">Reports</a> &gt; Appointment management report
+    </nav>
+    <h1 class="page-title">Appointment management report</h1>
+
+    <section class="criteria-bar" id="criteriaBar" aria-label="Search criteria">
+      <div class="criteria-field criteria-field--customer">
+        <label for="customerTrigger">Customer <span class="required">*</span></label>
+        <div class="multiselect" id="customerMultiselect">
+          <div class="multiselect-trigger" id="customerTrigger" role="combobox" aria-expanded="false" aria-haspopup="listbox" tabindex="0">
+            <div class="multiselect-values" id="customerValues">
+              <span class="multiselect-placeholder">Select customer(s)</span>
+            </div>
+            <span class="multiselect-arrow pi pi-chevron-down" aria-hidden="true"></span>
+          </div>
+          <div class="multiselect-panel" id="customerPanel" role="listbox"></div>
+        </div>
+        <span class="form-error" id="errCustomer" aria-live="polite">Customer is required.</span>
+      </div>
+      <div class="criteria-field criteria-field--date">
+        <label for="startDate">Start Date <span class="required">*</span></label>
+        <input type="text" class="form-input" id="startDate" placeholder="dd/mm/yyyy" autocomplete="off" readonly>
+        <span class="form-error" id="errStartDate" aria-live="polite">Start Date must be equal to or earlier than today.</span>
+      </div>
+      <div class="criteria-field criteria-field--date">
+        <label for="endDate">End Date <span class="required">*</span></label>
+        <input type="text" class="form-input" id="endDate" placeholder="dd/mm/yyyy" autocomplete="off" readonly>
+        <span class="form-error" id="errEndDate" aria-live="polite">End Date must be equal to or later than Start Date.</span>
+      </div>
+      <div class="criteria-field criteria-field--search">
+        <button type="button" class="btn btn-primary" id="searchBtn" disabled>Search</button>
+      </div>
+    </section>
+
+    <div class="dashboard-area" id="dashboardArea">
+      <div class="dashboard-placeholder" id="placeholderView">
+        <i class="pi pi-inbox" aria-hidden="true"></i>
+        <p>Perform a search to view the report.</p>
+      </div>
+
+      <div class="hidden" id="resultsView">
+        <div class="dashboard-header" id="resultsHeader">
+          <h2>
+            Appointment Management Report
+            <span class="dashboard-period" id="periodBadge"></span>
+          </h2>
+          <button type="button" class="btn" id="exportBtn" disabled aria-disabled="true">
+            <i class="pi pi-file-excel" aria-hidden="true"></i>
+            Export to Excel
+          </button>
+        </div>
+
+        <div class="card" id="tableCard">
+          <div class="data-table-split">
+            <div class="data-table-frozen-pane">
+              <table class="data-table data-table--frozen" id="resultsTableFrozen">
+                <thead>
+                  <tr class="header-row">
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Customer</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Appointment Number</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Status</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                  </tr>
+                </thead>
+                <tbody id="resultsBodyFrozen"></tbody>
+              </table>
+            </div>
+            <div class="data-table-scroll-pane">
+              <table class="data-table data-table--scroll" id="resultsTableScroll">
+                <colgroup>
+                  <col style="width:165px">
+                  <col style="width:135px">
+                  <col style="width:210px">
+                  <col style="width:210px">
+                  <col style="width:210px">
+                  <col style="width:210px">
+                  <col style="width:185px">
+                  <col style="width:160px">
+                  <col style="width:150px">
+                  <col style="width:120px">
+                  <col style="width:110px">
+                  <col style="width:130px">
+                  <col style="width:120px">
+                  <col style="width:180px">
+                  <col style="width:170px">
+                  <col style="width:150px">
+                  <col style="width:110px">
+                </colgroup>
+                <thead>
+                  <tr class="header-row">
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Reason</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Appointment Type</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Appointment Start Date and Time</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Appointment End Date and Time</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Real Appointment Start Date and Time</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Real Appointment End Date and Time</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="col-execution sortable"><span class="col-header-content"><span class="col-header-text">Appointment execution</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Priority</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Carrier</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Vehicle Type</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">License Plate</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Driver</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Phone Number</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Email Address</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="col-special-req sortable"><span class="col-header-content"><span class="col-header-text">Special Requirements</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Additional Comments</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                    <th class="sortable"><span class="col-header-content"><span class="col-header-text">Incidences</span><i class="pi pi-sort-alt sort-icon" aria-hidden="true"></i></span></th>
+                  </tr>
+                </thead>
+                <tbody id="resultsBodyScroll"></tbody>
+              </table>
+            </div>
+          </div>
+          <nav class="table-paginator" id="tablePaginator" aria-label="Table pagination">
+            <div class="table-paginator__cluster">
+              <button type="button" class="table-pag-btn table-pag-nav" id="btnFirstPage" aria-label="First page" disabled>
+                <i class="pi pi-angle-double-left" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="table-pag-btn table-pag-nav" id="btnPrevPage" aria-label="Previous page" disabled>
+                <i class="pi pi-angle-left" aria-hidden="true"></i>
+              </button>
+              <div class="table-paginator__pages" id="paginationPages"></div>
+              <button type="button" class="table-pag-btn table-pag-nav" id="btnNextPage" aria-label="Next page" disabled>
+                <i class="pi pi-angle-right" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="table-pag-btn table-pag-nav" id="btnLastPage" aria-label="Last page" disabled>
+                <i class="pi pi-angle-double-right" aria-hidden="true"></i>
+              </button>
+              <div class="table-paginator__size">
+                <label class="table-paginator__select-wrap">
+                  <select id="pageSizeSelect" class="table-paginator__select" aria-label="Rows per page">
+                    <option value="10" selected>10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                  </select>
+                  <i class="pi pi-chevron-down table-paginator__select-icon" aria-hidden="true"></i>
+                </label>
+              </div>
+            </div>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="loader-overlay hidden" id="loaderOverlay" role="dialog" aria-modal="true" aria-labelledby="loaderText" aria-busy="false">
+    <div class="loader-card">
+      <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+      <span id="loaderText">Processing</span>
+    </div>
+  </div>
+
+  <div class="modal-overlay hidden" id="incidentsModal" role="dialog" aria-modal="true" aria-labelledby="incidentsModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="incidentsModalTitle">Incidents</span>
+        <button type="button" class="modal-close-icon pi pi-times" id="closeIncidentsModal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="incidentsModalBody"></div>
+    </div>
+  </div>
+
+  <div class="photo-viewer-overlay hidden" id="photoViewerOverlay" role="dialog" aria-modal="true" aria-label="Incident photo">
+    <div class="photo-viewer-panel">
+      <div class="photo-viewer-toolbar">
+        <div class="photo-viewer-toolbar-actions">
+          <button type="button" class="photo-viewer-icon-btn" id="btnPhotoZoomOut" aria-label="Zoom out"><i class="pi pi-search-minus"></i></button>
+          <button type="button" class="photo-viewer-icon-btn" id="btnPhotoZoomIn" aria-label="Zoom in"><i class="pi pi-search-plus"></i></button>
+          <a class="photo-viewer-download" id="btnPhotoDownload" href="#" download="incident-photo.jpg"><i class="pi pi-download"></i> Download</a>
+        </div>
+        <button type="button" class="photo-viewer-close" id="btnPhotoClose" aria-label="Close"><i class="pi pi-times"></i></button>
+      </div>
+      <div class="photo-viewer-stage">
+        <img id="photoViewerImage" src="" alt="Incident photo">
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script>
+    var MOCK = {
+      customers: [
+        { id: 'CUS-001', name: 'Fast Cargo SA', status: 'Active' },
+        { id: 'CUS-002', name: 'Southern Shipping', status: 'Active' },
+        { id: 'CUS-003', name: 'North Freight', status: 'Active' },
+        { id: 'CUS-004', name: 'Inactive Partner', status: 'Inactive' }
+      ],
+      appointments: [
+        {
+          customerId: 'CUS-001',
+          folio: 'APT-2026-00142',
+          status: 'Completed',
+          reason: '-',
+          type: 'Entry',
+          scheduledStart: '2026-06-01 08:00',
+          scheduledEnd: '2026-06-01 09:30',
+          realStart: '2026-06-01 08:05',
+          realEnd: '2026-06-01 09:28',
+          execution: 'On time',
+          priority: true,
+          carrier: 'TransLog Express',
+          vehicleType: 'Dry Van',
+          licensePlate: 'ABC-1234',
+          driver: 'John Martinez',
+          phone: '+1 555-0101',
+          email: 'j.martinez@translog.com',
+          specialRequirements: 'Temperature controlled dock with 24h monitoring and sealed loading bay access',
+          comments: 'Delivered on schedule',
+          incidents: [
+            {
+              summary: 'Minor delay at gate',
+              description: 'Driver waited 12 minutes for security clearance at main gate.',
+              recordedAt: '2026-06-01 07:48',
+              photoUrl: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1400&h=1050&q=80',
+              photoName: 'gate-delay.jpg',
+              createdAt: '2026-06-01 07:50',
+              updatedAt: '2026-06-01 08:10'
+            },
+            {
+              summary: 'Documentation mismatch',
+              description: 'BOL number did not match system record; corrected on site.',
+              recordedAt: '2026-06-01 08:15',
+              photoUrl: 'https://images.unsplash.com/photo-1494414568707-42bddt4570ee?auto=format&fit=crop&w=1400&h=1050&q=80',
+              photoName: 'bol-correction.jpg',
+              createdAt: '2026-06-01 08:18',
+              updatedAt: '2026-06-01 08:25'
+            }
+          ]
+        },
+        {
+          customerId: 'CUS-001',
+          folio: 'APT-2026-00155',
+          status: 'Confirmed',
+          reason: '-',
+          type: 'Exit',
+          scheduledStart: '2026-06-03 14:00',
+          scheduledEnd: '2026-06-03 15:00',
+          realStart: '-',
+          realEnd: '-',
+          execution: '-',
+          priority: false,
+          carrier: 'Fast Haul Inc',
+          vehicleType: 'Flatbed',
+          licensePlate: 'XYZ-9876',
+          driver: 'Sarah Chen',
+          phone: '+1 555-0102',
+          email: 's.chen@fasthaul.com',
+          specialRequirements: '-',
+          comments: '-',
+          incidents: []
+        },
+        {
+          customerId: 'CUS-001',
+          folio: 'APT-2026-00160',
+          status: 'Created',
+          reason: '-',
+          type: 'Entry',
+          scheduledStart: '2026-06-05 10:00',
+          scheduledEnd: '2026-06-05 11:00',
+          realStart: '-',
+          realEnd: '-',
+          execution: '-',
+          priority: true,
+          carrier: 'Global Freight Co',
+          vehicleType: 'Reefer',
+          licensePlate: 'GFC-5544',
+          driver: 'Mike Johnson',
+          phone: '+1 555-0103',
+          email: 'm.johnson@globalfreight.com',
+          specialRequirements: 'Hazmat certification required; driver must present updated safety data sheets at check-in',
+          comments: 'Pending dock assignment',
+          incidents: []
+        },
+        {
+          customerId: 'CUS-001',
+          folio: 'APT-2026-00172',
+          status: 'Rejected',
+          reason: 'Slot no longer available — rescheduled by carrier',
+          type: 'Entry',
+          scheduledStart: '2026-06-08 07:30',
+          scheduledEnd: '2026-06-08 08:30',
+          realStart: '-',
+          realEnd: '-',
+          execution: '-',
+          priority: false,
+          carrier: 'Metro Logistics',
+          vehicleType: 'Box Truck',
+          licensePlate: 'ML-2201',
+          driver: 'Carlos Ruiz',
+          phone: '+1 555-0104',
+          email: 'c.ruiz@metro.com',
+          specialRequirements: '-',
+          comments: 'Customer requested new slot',
+          incidents: []
+        },
+        {
+          customerId: 'CUS-002',
+          folio: 'APT-2026-00201',
+          status: 'Completed',
+          reason: '-',
+          type: 'Exit',
+          scheduledStart: '2026-06-02 16:00',
+          scheduledEnd: '2026-06-02 17:00',
+          realStart: '2026-06-02 15:40',
+          realEnd: '2026-06-02 16:45',
+          execution: 'Ahead of schedule',
+          priority: false,
+          carrier: 'Southern Carriers',
+          vehicleType: 'Dry Van',
+          licensePlate: 'SC-8812',
+          driver: 'Emily Davis',
+          phone: '+1 555-0201',
+          email: 'e.davis@southern.com',
+          specialRequirements: '-',
+          comments: 'Early departure approved',
+          incidents: [
+            {
+              summary: 'Vehicle inspection note',
+              description: 'Minor tire wear noted during pre-trip inspection; no impact on departure.',
+              recordedAt: '2026-06-02 15:30',
+              photoUrl: 'https://images.unsplash.com/photo-1591768790382-4577eb8ae258?auto=format&fit=crop&w=1400&h=1050&q=80',
+              photoName: 'tire-inspection.jpg',
+              createdAt: '2026-06-02 15:32',
+              updatedAt: '2026-06-02 15:35'
+            }
+          ]
+        },
+        {
+          customerId: 'CUS-002',
+          folio: 'APT-2026-00215',
+          status: 'Completed',
+          reason: '-',
+          type: 'Entry',
+          scheduledStart: '2026-06-04 09:00',
+          scheduledEnd: '2026-06-04 10:30',
+          realStart: '2026-06-04 09:45',
+          realEnd: '2026-06-04 11:20',
+          execution: 'Out of schedule',
+          priority: true,
+          carrier: 'Coastal Transport',
+          vehicleType: 'Tanker',
+          licensePlate: 'CT-3344',
+          driver: 'Robert Lee',
+          phone: '+1 555-0202',
+          email: 'r.lee@coastal.com',
+          specialRequirements: 'Secondary containment required for all liquid loads over 500 gallons',
+          comments: 'Traffic delay on highway',
+          incidents: []
+        },
+        {
+          customerId: 'CUS-002',
+          folio: 'APT-2026-00228',
+          status: 'Confirmed',
+          reason: '-',
+          type: 'Exit',
+          scheduledStart: '2026-06-06 11:00',
+          scheduledEnd: '2026-06-06 12:00',
+          realStart: '-',
+          realEnd: '-',
+          execution: '-',
+          priority: false,
+          carrier: 'Harbor Lines',
+          vehicleType: 'Container Chassis',
+          licensePlate: 'HL-9900',
+          driver: 'Anna Kim',
+          phone: '+1 555-0203',
+          email: 'a.kim@harbor.com',
+          specialRequirements: '-',
+          comments: '-',
+          incidents: []
+        },
+        {
+          customerId: 'CUS-002',
+          folio: 'APT-2026-00240',
+          status: 'Created',
+          reason: '-',
+          type: 'Entry',
+          scheduledStart: '2026-06-10 13:00',
+          scheduledEnd: '2026-06-10 14:00',
+          realStart: '-',
+          realEnd: '-',
+          execution: '-',
+          priority: false,
+          carrier: 'Pacific Movers',
+          vehicleType: 'Dry Van',
+          licensePlate: 'PM-1122',
+          driver: 'David Wilson',
+          phone: '+1 555-0204',
+          email: 'd.wilson@pacific.com',
+          specialRequirements: 'Liftgate required',
+          comments: '-',
+          incidents: []
+        },
+        {
+          customerId: 'CUS-001',
+          folio: 'APT-2026-00180',
+          status: 'Completed',
+          reason: '-',
+          type: 'Exit',
+          scheduledStart: '2026-06-12 08:00',
+          scheduledEnd: '2026-06-12 09:00',
+          realStart: '2026-06-12 08:02',
+          realEnd: '2026-06-12 08:58',
+          execution: 'On time',
+          priority: false,
+          carrier: 'TransLog Express',
+          vehicleType: 'Dry Van',
+          licensePlate: 'ABC-5678',
+          driver: 'John Martinez',
+          phone: '+1 555-0101',
+          email: 'j.martinez@translog.com',
+          specialRequirements: '-',
+          comments: '-',
+          incidents: []
+        },
+        {
+          customerId: 'CUS-002',
+          folio: 'APT-2026-00255',
+          status: 'Rejected',
+          reason: 'Missing required documentation',
+          type: 'Entry',
+          scheduledStart: '2026-06-14 10:00',
+          scheduledEnd: '2026-06-14 11:00',
+          realStart: '-',
+          realEnd: '-',
+          execution: '-',
+          priority: false,
+          carrier: 'Quick Ship LLC',
+          vehicleType: 'Box Truck',
+          licensePlate: 'QS-7788',
+          driver: 'Laura Brown',
+          phone: '+1 555-0205',
+          email: 'l.brown@quickship.com',
+          specialRequirements: '-',
+          comments: 'Resubmit with updated BOL',
+          incidents: []
+        },
+        {
+          customerId: 'CUS-003',
+          folio: 'APT-2026-00301',
+          status: 'Confirmed',
+          reason: '-',
+          type: 'Entry',
+          scheduledStart: '2026-06-07 11:00',
+          scheduledEnd: '2026-06-07 12:00',
+          realStart: '-',
+          realEnd: '-',
+          execution: '-',
+          priority: false,
+          carrier: 'North Haul Ltd',
+          vehicleType: 'Dry Van',
+          licensePlate: 'NF-4401',
+          driver: 'Peter Adams',
+          phone: '+1 555-0301',
+          email: 'p.adams@northhaul.com',
+          specialRequirements: '-',
+          comments: '-',
+          incidents: []
+        },
+        {
+          customerId: 'CUS-003',
+          folio: 'APT-2026-00318',
+          status: 'Completed',
+          reason: '-',
+          type: 'Exit',
+          scheduledStart: '2026-06-11 15:00',
+          scheduledEnd: '2026-06-11 16:00',
+          realStart: '2026-06-11 15:10',
+          realEnd: '2026-06-11 16:05',
+          execution: 'On time',
+          priority: true,
+          carrier: 'North Haul Ltd',
+          vehicleType: 'Flatbed',
+          licensePlate: 'NF-8820',
+          driver: 'Lisa Turner',
+          phone: '+1 555-0302',
+          email: 'l.turner@northhaul.com',
+          specialRequirements: '-',
+          comments: '-',
+          incidents: []
+        }
+      ]
+    };
+
+    var selectedCustomerIds = [];
+    var startPicker = null;
+    var endPicker = null;
+    var hasSearched = false;
+    var currentResults = [];
+    var paginationState = { currentPage: 1, pageSize: 10 };
+    var currentIncidentAppointment = null;
+    var currentIncidentIndex = 0;
+    var photoZoomScale = 1;
+    var lastFocusedElement = null;
+    var MAX_VISIBLE_CHIPS = 2;
+    var showValidationErrors = false;
+    var touchedFields = { customer: false, startDate: false, endDate: false };
+    var PROTOTYPE_TODAY = new Date(2026, 5, 15);
+    var MOCK_PERIOD_START = new Date(2026, 5, 1);
+    var MOCK_PERIOD_END = new Date(2026, 5, 30);
+
+    function getTodayEnd() {
+      var today = new Date(PROTOTYPE_TODAY);
+      today.setHours(23, 59, 59, 999);
+      return today;
+    }
+
+    var customerTrigger = document.getElementById('customerTrigger');
+    var customerPanel = document.getElementById('customerPanel');
+    var customerValues = document.getElementById('customerValues');
+    var startDateInput = document.getElementById('startDate');
+    var endDateInput = document.getElementById('endDate');
+    var searchBtn = document.getElementById('searchBtn');
+    var criteriaBar = document.getElementById('criteriaBar');
+    var app = document.getElementById('app');
+    var loaderOverlay = document.getElementById('loaderOverlay');
+    var loaderText = document.getElementById('loaderText');
+    var placeholderView = document.getElementById('placeholderView');
+    var resultsView = document.getElementById('resultsView');
+    var resultsHeader = document.getElementById('resultsHeader');
+    var periodBadge = document.getElementById('periodBadge');
+    var exportBtn = document.getElementById('exportBtn');
+    var resultsBodyFrozen = document.getElementById('resultsBodyFrozen');
+    var resultsBodyScroll = document.getElementById('resultsBodyScroll');
+    var paginationPages = document.getElementById('paginationPages');
+    var btnFirstPage = document.getElementById('btnFirstPage');
+    var btnPrevPage = document.getElementById('btnPrevPage');
+    var btnNextPage = document.getElementById('btnNextPage');
+    var btnLastPage = document.getElementById('btnLastPage');
+    var pageSizeSelect = document.getElementById('pageSizeSelect');
+    var incidentsModal = document.getElementById('incidentsModal');
+    var incidentsModalTitle = document.getElementById('incidentsModalTitle');
+    var incidentsModalBody = document.getElementById('incidentsModalBody');
+    var closeIncidentsModal = document.getElementById('closeIncidentsModal');
+    var photoViewerOverlay = document.getElementById('photoViewerOverlay');
+    var photoViewerImage = document.getElementById('photoViewerImage');
+    var btnPhotoDownload = document.getElementById('btnPhotoDownload');
+    var btnPhotoClose = document.getElementById('btnPhotoClose');
+    var btnPhotoZoomIn = document.getElementById('btnPhotoZoomIn');
+    var btnPhotoZoomOut = document.getElementById('btnPhotoZoomOut');
+
+    function escapeHtml(str) {
+      if (str == null) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getCustomerName(id) {
+      var c = MOCK.customers.find(function(x) { return x.id === id; });
+      return c ? c.name : id;
+    }
+
+    function parseDate(str) {
+      if (!str) return null;
+      var parts = str.split('/');
+      if (parts.length !== 3) return null;
+      return new Date(parseInt(parts[2], 10), parseInt(parts[1], 10) - 1, parseInt(parts[0], 10));
+    }
+
+    function formatDisplayDate(d) {
+      if (!d) return '';
+      var day = String(d.getDate()).padStart(2, '0');
+      var month = String(d.getMonth() + 1).padStart(2, '0');
+      return day + '/' + month + '/' + d.getFullYear();
+    }
+
+    function formatEnglishDate(str) {
+      var date = parseDate(str);
+      if (!date || isNaN(date.getTime())) return str;
+      return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    }
+
+    function parseAppointmentDate(dateStr) {
+      if (!dateStr || dateStr === '-') return null;
+      var p = dateStr.split(' ');
+      var dp = p[0].split('-');
+      if (dp.length !== 3) return null;
+      return new Date(parseInt(dp[0], 10), parseInt(dp[1], 10) - 1, parseInt(dp[2], 10));
+    }
+
+    function daysBetween(a, b) {
+      var ms = Math.abs(b - a);
+      return Math.floor(ms / (1000 * 60 * 60 * 24));
+    }
+
+    function populateCustomers() {
+      customerPanel.innerHTML = '';
+      MOCK.customers.filter(function(c) { return c.status === 'Active'; }).forEach(function(c) {
+        var opt = document.createElement('label');
+        opt.className = 'multiselect-option';
+        opt.innerHTML = '<input type="checkbox" value="' + escapeHtml(c.id) + '"> ' + escapeHtml(c.name);
+        var cb = opt.querySelector('input');
+        cb.addEventListener('change', function() {
+          if (cb.checked) {
+            if (selectedCustomerIds.indexOf(c.id) === -1) selectedCustomerIds.push(c.id);
+          } else {
+            selectedCustomerIds = selectedCustomerIds.filter(function(id) { return id !== c.id; });
+          }
+          renderCustomerChips();
+          syncCheckboxes();
+          validateCriteria({ field: 'customer' });
+        });
+        customerPanel.appendChild(opt);
+      });
+    }
+
+    function syncCheckboxes() {
+      customerPanel.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
+        cb.checked = selectedCustomerIds.indexOf(cb.value) !== -1;
+      });
+    }
+
+    function renderCustomerChips() {
+      customerValues.innerHTML = '';
+      if (selectedCustomerIds.length === 0) {
+        customerValues.innerHTML = '<span class="multiselect-placeholder">Select customer(s)</span>';
+        return;
+      }
+      var visible = selectedCustomerIds.slice(0, MAX_VISIBLE_CHIPS);
+      visible.forEach(function(id) {
+        var chip = document.createElement('span');
+        chip.className = 'multiselect-chip';
+        chip.innerHTML = escapeHtml(getCustomerName(id)) +
+          ' <button type="button" aria-label="Remove ' + escapeHtml(getCustomerName(id)) + '"><i class="pi pi-times"></i></button>';
+        chip.querySelector('button').addEventListener('click', function(e) {
+          e.stopPropagation();
+          selectedCustomerIds = selectedCustomerIds.filter(function(x) { return x !== id; });
+          syncCheckboxes();
+          renderCustomerChips();
+          validateCriteria({ field: 'customer' });
+        });
+        customerValues.appendChild(chip);
+      });
+      var remaining = selectedCustomerIds.length - MAX_VISIBLE_CHIPS;
+      if (remaining > 0) {
+        var more = document.createElement('span');
+        more.className = 'multiselect-chip multiselect-chip--more';
+        more.textContent = '+' + remaining + ' more';
+        more.addEventListener('click', function(e) {
+          e.stopPropagation();
+          toggleCustomerPanel(true);
+        });
+        customerValues.appendChild(more);
+      }
+    }
+
+    function toggleCustomerPanel(forceOpen) {
+      var isOpen = customerPanel.classList.contains('open');
+      var open = forceOpen === true ? true : forceOpen === false ? false : !isOpen;
+      customerPanel.classList.toggle('open', open);
+      customerTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    customerTrigger.addEventListener('click', function() { toggleCustomerPanel(); });
+    customerTrigger.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleCustomerPanel();
+      }
+    });
+    document.addEventListener('click', function(e) {
+      if (!document.getElementById('customerMultiselect').contains(e.target)) {
+        toggleCustomerPanel(false);
+      }
+    });
+
+    function showError(id, show, message) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (message) el.textContent = message;
+      el.classList.toggle('visible', !!show);
+    }
+
+    function shouldShowFieldError(field) {
+      return showValidationErrors || touchedFields[field];
+    }
+
+    function getCriteriaState() {
+      var startStr = startDateInput.value;
+      var endStr = endDateInput.value;
+      var today = getTodayEnd();
+
+      var startDate = parseDate(startStr);
+      var endDate = parseDate(endStr);
+      var customerInvalid = selectedCustomerIds.length < 1;
+      var startInvalid = !startStr || !startDate || startDate > today;
+      var endInvalid = !endStr || !endDate || (startDate && endDate < startDate);
+      var rangeInvalid = startDate && endDate && !endInvalid && daysBetween(startDate, endDate) > 31;
+      var endMessage = rangeInvalid
+        ? 'Maximum range allowed is 31 days.'
+        : 'End Date must be equal to or later than Start Date.';
+      var valid = !customerInvalid && !startInvalid && !endInvalid && !rangeInvalid;
+
+      return {
+        valid: valid,
+        start: startDate,
+        end: endDate,
+        customerInvalid: customerInvalid,
+        startInvalid: startInvalid,
+        endInvalid: endInvalid,
+        rangeInvalid: rangeInvalid,
+        endMessage: endMessage
+      };
+    }
+
+    function validateCriteria(options) {
+      options = options || {};
+      if (options.showAll) showValidationErrors = true;
+      if (options.field) touchedFields[options.field] = true;
+
+      var state = getCriteriaState();
+      var showCustomer = shouldShowFieldError('customer') && state.customerInvalid;
+      var showStart = shouldShowFieldError('startDate') && state.startInvalid;
+      var showEnd = shouldShowFieldError('endDate') && (state.endInvalid || state.rangeInvalid);
+
+      showError('errCustomer', showCustomer);
+      showError('errStartDate', showStart);
+      if (showEnd) {
+        showError('errEndDate', true, state.endMessage);
+      } else {
+        showError('errEndDate', false);
+      }
+
+      customerTrigger.classList.toggle('invalid', showCustomer);
+      startDateInput.classList.toggle('invalid', showStart);
+      endDateInput.classList.toggle('invalid', showEnd);
+      searchBtn.disabled = !state.valid;
+      return state.valid;
+    }
+
+    function updateSearchButton() {
+      searchBtn.disabled = !getCriteriaState().valid;
+    }
+
+    function setDefaultDateRange() {
+      if (startPicker) {
+        startPicker.setDate(MOCK_PERIOD_START, true);
+      } else {
+        startDateInput.value = formatDisplayDate(MOCK_PERIOD_START);
+      }
+      if (endPicker) {
+        endPicker.set('minDate', MOCK_PERIOD_START);
+        endPicker.set('maxDate', MOCK_PERIOD_END);
+        endPicker.setDate(PROTOTYPE_TODAY, true);
+      } else {
+        endDateInput.value = formatDisplayDate(PROTOTYPE_TODAY);
+      }
+    }
+
+    function initDatePickers() {
+      if (typeof flatpickr === 'undefined') {
+        startDateInput.removeAttribute('readonly');
+        endDateInput.removeAttribute('readonly');
+        startDateInput.addEventListener('change', function() { validateCriteria({ field: 'startDate' }); });
+        endDateInput.addEventListener('change', function() { validateCriteria({ field: 'endDate' }); });
+        setDefaultDateRange();
+        return;
+      }
+      startPicker = flatpickr(startDateInput, {
+        dateFormat: 'd/m/Y',
+        maxDate: PROTOTYPE_TODAY,
+        allowInput: false,
+        clickOpens: true,
+        defaultDate: MOCK_PERIOD_START,
+        onChange: function(selectedDates) {
+          if (endPicker && selectedDates[0]) {
+            var maxEnd = new Date(selectedDates[0]);
+            maxEnd.setDate(maxEnd.getDate() + 31);
+            if (maxEnd > MOCK_PERIOD_END) maxEnd = MOCK_PERIOD_END;
+            endPicker.set('minDate', selectedDates[0]);
+            endPicker.set('maxDate', maxEnd);
+            if (endPicker.selectedDates[0] && endPicker.selectedDates[0] < selectedDates[0]) {
+              endPicker.setDate(selectedDates[0], true);
+            }
+          }
+          if (selectedDates.length) {
+            validateCriteria({ field: 'startDate' });
+          } else {
+            updateSearchButton();
+          }
+        }
+      });
+      endPicker = flatpickr(endDateInput, {
+        dateFormat: 'd/m/Y',
+        minDate: MOCK_PERIOD_START,
+        maxDate: MOCK_PERIOD_END,
+        allowInput: false,
+        clickOpens: true,
+        defaultDate: PROTOTYPE_TODAY,
+        onChange: function(selectedDates) {
+          if (selectedDates.length) {
+            validateCriteria({ field: 'endDate' });
+          } else {
+            updateSearchButton();
+          }
+        }
+      });
+      setDefaultDateRange();
+    }
+
+    function setLoading(loading, text) {
+      loaderText.textContent = text || 'Processing';
+      loaderOverlay.classList.toggle('hidden', !loading);
+      loaderOverlay.setAttribute('aria-busy', loading ? 'true' : 'false');
+      app.classList.toggle('is-loading', loading);
+      if (loading) {
+        lastFocusedElement = document.activeElement;
+      } else if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+        lastFocusedElement.focus();
+        lastFocusedElement = null;
+      }
+    }
+
+    function syncExportButtonVisual() {
+      var enabled = currentResults.length > 0;
+      exportBtn.disabled = !enabled;
+      exportBtn.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+    }
+
+    function getStatusClass(status) {
+      var map = {
+        'Created': 'created',
+        'Confirmed': 'confirmed',
+        'Rejected': 'rejected',
+        'Completed': 'completed'
+      };
+      return map[status] || 'created';
+    }
+
+    function getExecutionClass(execution) {
+      if (execution === 'On time') return 'on-time';
+      if (execution === 'Ahead of schedule') return 'ahead';
+      if (execution === 'Out of schedule') return 'out';
+      return 'na';
+    }
+
+    function renderTypeBadge(type) {
+      if (type === 'Entry') {
+        return '<span class="table-badge table-badge--type-entry"><i class="pi pi-sign-in" aria-hidden="true"></i> Entry</span>';
+      }
+      if (type === 'Exit') {
+        return '<span class="table-badge table-badge--type-exit"><i class="pi pi-sign-out" aria-hidden="true"></i> Exit</span>';
+      }
+      return escapeHtml(type || '-');
+    }
+
+    function renderPriorityBadge(priority) {
+      if (priority) {
+        return '<span class="table-badge table-badge--priority"><i class="pi pi-flag-fill" aria-hidden="true"></i> High priority</span>';
+      }
+      return '<span class="table-badge table-badge--neutral">Standard priority</span>';
+    }
+
+    function renderIncidentsBadge(count, idx) {
+      if (count > 0) {
+        return '<button type="button" class="table-badge table-badge--incident incidents-link" data-apt-index="' + idx + '" title="View incidents"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> ' + count + '</button>';
+      }
+      return '<span class="table-badge table-badge--neutral">0</span>';
+    }
+
+    var cellTooltipEl = null;
+
+    function ensureCellTooltip() {
+      if (!cellTooltipEl) {
+        cellTooltipEl = document.createElement('div');
+        cellTooltipEl.className = 'table-hover-tooltip';
+        cellTooltipEl.setAttribute('role', 'tooltip');
+        cellTooltipEl.hidden = true;
+        document.body.appendChild(cellTooltipEl);
+      }
+      return cellTooltipEl;
+    }
+
+    function positionCellTooltip(anchor, tip) {
+      var rect = anchor.getBoundingClientRect();
+      var gap = 8;
+      var top = rect.top - tip.offsetHeight - gap;
+      if (top < 8) top = rect.bottom + gap;
+      var left = Math.min(Math.max(8, rect.left), window.innerWidth - tip.offsetWidth - 8);
+      tip.style.top = top + 'px';
+      tip.style.left = left + 'px';
+    }
+
+    function showCellTooltip(e) {
+      var el = e.currentTarget;
+      var text = el.getAttribute('data-cell-tooltip');
+      if (!text) return;
+      var tip = ensureCellTooltip();
+      tip.textContent = text;
+      tip.hidden = false;
+      requestAnimationFrame(function() {
+        positionCellTooltip(el, tip);
+      });
+    }
+
+    function hideCellTooltip() {
+      if (cellTooltipEl) cellTooltipEl.hidden = true;
+    }
+
+    function bindCellTooltips(scope) {
+      scope.querySelectorAll('[data-cell-tooltip]').forEach(function(el) {
+        if (el.dataset.tooltipBound === '1') return;
+        el.dataset.tooltipBound = '1';
+        el.addEventListener('mouseenter', showCellTooltip);
+        el.addEventListener('mouseleave', hideCellTooltip);
+        el.addEventListener('focus', showCellTooltip);
+        el.addEventListener('blur', hideCellTooltip);
+      });
+    }
+
+    function renderSpecialRequirementsCell(text) {
+      if (!text || text === '-') return '-';
+      var safe = escapeHtml(text);
+      return '<span class="cell-truncate" data-cell-tooltip="' + safe + '" tabindex="0">' + safe + '</span>';
+    }
+
+    function getPageSlice() {
+      var total = currentResults.length;
+      var totalPages = total === 0 ? 1 : Math.ceil(total / paginationState.pageSize);
+      if (paginationState.currentPage > totalPages) paginationState.currentPage = totalPages;
+      if (paginationState.currentPage < 1) paginationState.currentPage = 1;
+      var start = (paginationState.currentPage - 1) * paginationState.pageSize;
+      var end = Math.min(start + paginationState.pageSize, total);
+      return {
+        items: currentResults.slice(start, end),
+        start: start,
+        end: end,
+        total: total,
+        totalPages: totalPages
+      };
+    }
+
+    function getVisiblePages(totalPages, currentPage) {
+      if (totalPages <= 5) {
+        var allPages = [];
+        for (var i = 1; i <= totalPages; i++) allPages.push(i);
+        return allPages;
+      }
+      var start = Math.max(1, currentPage - 2);
+      var end = Math.min(totalPages, start + 4);
+      start = Math.max(1, end - 4);
+      var pages = [];
+      for (var page = start; page <= end; page++) pages.push(page);
+      return pages;
+    }
+
+    function renderPaginationControls() {
+      var page = getPageSlice();
+      var hasItems = page.total > 0;
+      var totalPages = page.totalPages;
+      var visiblePages = hasItems ? getVisiblePages(totalPages, paginationState.currentPage) : [1];
+
+      btnFirstPage.disabled = !hasItems || paginationState.currentPage <= 1;
+      btnPrevPage.disabled = !hasItems || paginationState.currentPage <= 1;
+      btnNextPage.disabled = !hasItems || paginationState.currentPage >= totalPages;
+      btnLastPage.disabled = !hasItems || paginationState.currentPage >= totalPages;
+
+      paginationPages.innerHTML = '';
+      visiblePages.forEach(function(pageNumber) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'table-pag-btn' + (pageNumber === paginationState.currentPage ? ' is-active' : '');
+        button.textContent = String(pageNumber);
+        button.setAttribute('aria-label', 'Page ' + pageNumber);
+        button.setAttribute('data-page', String(pageNumber));
+        if (pageNumber === paginationState.currentPage) {
+          button.setAttribute('aria-current', 'page');
+        }
+        paginationPages.appendChild(button);
+      });
+    }
+
+    function goToPage(pageNumber) {
+      var page = getPageSlice();
+      if (pageNumber < 1 || pageNumber > page.totalPages) return;
+      paginationState.currentPage = pageNumber;
+      renderResultsPage();
+    }
+
+    function renderResultsPage() {
+      var page = getPageSlice();
+      renderTable(page.items, page.start);
+      renderPaginationControls();
+      syncSplitTableRowHeights();
+    }
+
+    function syncRowPairHeights(frozenRows, scrollRows) {
+      frozenRows.forEach(function(fRow, i) {
+        var sRow = scrollRows[i];
+        if (!sRow) return;
+        fRow.style.height = '';
+        sRow.style.height = '';
+        var rowHeight = Math.max(fRow.getBoundingClientRect().height, sRow.getBoundingClientRect().height);
+        fRow.style.height = rowHeight + 'px';
+        sRow.style.height = rowHeight + 'px';
+      });
+    }
+
+    function buildFilterRowHtml(columnCount) {
+      var html = '<tr class="filter-row">';
+      for (var i = 0; i < columnCount; i++) {
+        html += '<th class="filter-cell"><div class="table-filter-field">' +
+          '<input class="table-filter-input" type="text" readonly aria-label="Column filter">' +
+          '<button type="button" class="table-filter-btn" tabindex="-1" aria-hidden="true"><i class="pi pi-filter"></i></button>' +
+          '</div></th>';
+      }
+      return html + '</tr>';
+    }
+
+    function initTableFilterRows() {
+      var frozenThead = document.querySelector('.data-table--frozen thead');
+      var scrollThead = document.querySelector('.data-table--scroll thead');
+      if (frozenThead && !frozenThead.querySelector('.filter-row')) {
+        frozenThead.insertAdjacentHTML('beforeend', buildFilterRowHtml(3));
+      }
+      if (scrollThead && !scrollThead.querySelector('.filter-row')) {
+        scrollThead.insertAdjacentHTML('beforeend', buildFilterRowHtml(17));
+      }
+    }
+
+    function syncSplitTableRowHeights() {
+      var frozenHeadRows = document.querySelectorAll('.data-table--frozen thead tr');
+      var scrollHeadRows = document.querySelectorAll('.data-table--scroll thead tr');
+      syncRowPairHeights(frozenHeadRows, scrollHeadRows);
+      syncRowPairHeights(resultsBodyFrozen.querySelectorAll('tr'), resultsBodyScroll.querySelectorAll('tr'));
+    }
+
+    function renderTable(appointments, globalStartIndex) {
+      globalStartIndex = globalStartIndex || 0;
+      resultsBodyFrozen.innerHTML = '';
+      resultsBodyScroll.innerHTML = '';
+      appointments.forEach(function(apt, idx) {
+        var resultIndex = globalStartIndex + idx;
+        var frozenTr = document.createElement('tr');
+        var scrollTr = document.createElement('tr');
+        var statusClass = getStatusClass(apt.status);
+        var execClass = getExecutionClass(apt.execution);
+        var reasonCell = apt.reason && apt.reason !== '-' ?
+          '<span class="cell-truncate" title="' + escapeHtml(apt.reason) + '">' + escapeHtml(apt.reason) + '</span>' :
+          '-';
+        var priorityCell = renderPriorityBadge(apt.priority);
+        var typeCell = renderTypeBadge(apt.type);
+        var specReq = renderSpecialRequirementsCell(apt.specialRequirements);
+        var comments = apt.comments && apt.comments !== '-' ?
+          '<span class="cell-truncate" title="' + escapeHtml(apt.comments) + '">' + escapeHtml(apt.comments) + '</span>' :
+          '-';
+        var incidentCount = apt.incidents ? apt.incidents.length : 0;
+        var incidentsCell = renderIncidentsBadge(incidentCount, resultIndex);
+        var execHtml = apt.execution && apt.execution !== '-' ?
+          '<span class="execution-pill execution-pill--' + execClass + '">' + escapeHtml(apt.execution) + '</span>' :
+          '-';
+
+        frozenTr.innerHTML =
+          '<td><span class="cell-truncate" title="' + escapeHtml(getCustomerName(apt.customerId)) + '">' + escapeHtml(getCustomerName(apt.customerId)) + '</span></td>' +
+          '<td>' + escapeHtml(apt.folio) + '</td>' +
+          '<td><span class="status-badge"><span class="status-dot status-dot--' + statusClass + '"></span>' + escapeHtml(apt.status) + '</span></td>';
+
+        scrollTr.innerHTML =
+          '<td>' + reasonCell + '</td>' +
+          '<td>' + typeCell + '</td>' +
+          '<td>' + escapeHtml(apt.scheduledStart) + '</td>' +
+          '<td>' + escapeHtml(apt.scheduledEnd) + '</td>' +
+          '<td>' + escapeHtml(apt.realStart) + '</td>' +
+          '<td>' + escapeHtml(apt.realEnd) + '</td>' +
+          '<td class="col-execution">' + execHtml + '</td>' +
+          '<td>' + priorityCell + '</td>' +
+          '<td>' + escapeHtml(apt.carrier) + '</td>' +
+          '<td>' + escapeHtml(apt.vehicleType) + '</td>' +
+          '<td>' + escapeHtml(apt.licensePlate) + '</td>' +
+          '<td>' + escapeHtml(apt.driver) + '</td>' +
+          '<td>' + escapeHtml(apt.phone) + '</td>' +
+          '<td>' + escapeHtml(apt.email) + '</td>' +
+          '<td class="col-special-req">' + specReq + '</td>' +
+          '<td>' + comments + '</td>' +
+          '<td>' + incidentsCell + '</td>';
+
+        resultsBodyFrozen.appendChild(frozenTr);
+        resultsBodyScroll.appendChild(scrollTr);
+      });
+
+      syncSplitTableRowHeights();
+      bindCellTooltips(resultsBodyScroll);
+
+      resultsBodyScroll.querySelectorAll('.incidents-link').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          var index = parseInt(btn.getAttribute('data-apt-index'), 10);
+          openIncidentsModal(currentResults[index]);
+        });
+      });
+    }
+
+    function runQuery() {
+      var state = getCriteriaState();
+      if (!state.valid) return;
+
+      hasSearched = true;
+      criteriaBar.classList.add('is-sticky');
+      placeholderView.classList.add('hidden');
+      resultsView.classList.remove('hidden');
+      setLoading(true, 'Processing');
+
+      setTimeout(function() {
+        var filtered = MOCK.appointments.filter(function(apt) {
+          if (selectedCustomerIds.indexOf(apt.customerId) === -1) return false;
+          var aptDate = parseAppointmentDate(apt.scheduledStart);
+          if (!aptDate) return false;
+          aptDate.setHours(0, 0, 0, 0);
+          var start = new Date(state.start);
+          start.setHours(0, 0, 0, 0);
+          var end = new Date(state.end);
+          end.setHours(23, 59, 59, 999);
+          return aptDate >= start && aptDate <= end;
+        });
+
+        filtered.sort(function(a, b) {
+          return a.scheduledStart.localeCompare(b.scheduledStart);
+        });
+
+        currentResults = filtered;
+        paginationState.currentPage = 1;
+        periodBadge.textContent = formatEnglishDate(startDateInput.value) + ' – ' + formatEnglishDate(endDateInput.value);
+
+        setLoading(false);
+        renderResultsPage();
+        syncExportButtonVisual();
+      }, 1200);
+    }
+
+    function renderIncidentPhotoCell(incident) {
+      if (incident.photoUrl) {
+        return '<img class="incident-photo-thumb" src="' + escapeHtml(incident.photoUrl) + '" alt="Incident photo" data-photo-url="' + escapeHtml(incident.photoUrl) + '" data-photo-name="' + escapeHtml(incident.photoName || 'incident-photo.jpg') + '">';
+      }
+      return '<span class="incident-photo-error">Unable to load photo</span>';
+    }
+
+    function bindIncidentPhotoThumbs(scope) {
+      scope.querySelectorAll('.incident-photo-thumb').forEach(function(img) {
+        img.addEventListener('click', function() {
+          openPhotoViewer(
+            img.getAttribute('data-photo-url') || img.src,
+            img.getAttribute('data-photo-name') || 'incident-photo.jpg'
+          );
+        });
+      });
+    }
+
+    function openPhotoViewer(url, fileName) {
+      if (!url) return;
+      photoZoomScale = 1;
+      photoViewerImage.src = url;
+      photoViewerImage.style.transform = 'scale(1)';
+      btnPhotoDownload.href = url;
+      btnPhotoDownload.setAttribute('download', fileName || 'incident-photo.jpg');
+      photoViewerOverlay.classList.remove('hidden');
+    }
+
+    function closePhotoViewer() {
+      photoViewerOverlay.classList.add('hidden');
+      photoViewerImage.src = '';
+      photoZoomScale = 1;
+    }
+
+    function setPhotoZoom(delta) {
+      photoZoomScale = Math.min(3, Math.max(1, photoZoomScale + delta));
+      photoViewerImage.style.transform = 'scale(' + photoZoomScale + ')';
+    }
+
+    function renderIncidentContent(incident, index, total) {
+      var html = '';
+      if (total > 1) {
+        html += '<div class="incidents-carousel-nav">' +
+          '<button type="button" id="incPrev" aria-label="Previous incident"' + (index === 0 ? ' disabled' : '') + '><i class="pi pi-chevron-left"></i></button>' +
+          '<span class="incidents-carousel-counter">' + (index + 1) + '/' + total + '</span>' +
+          '<button type="button" id="incNext" aria-label="Next incident"' + (index === total - 1 ? ' disabled' : '') + '><i class="pi pi-chevron-right"></i></button>' +
+          '</div>';
+      }
+      html += '<div class="modal-section">Incident ' + (index + 1) + '</div>' +
+        '<div class="modal-row"><span>Incident summary</span><span class="incident-value">' + escapeHtml(incident.summary) + '</span></div>' +
+        '<div class="modal-row"><span>Incident description</span><span class="incident-value">' + escapeHtml(incident.description) + '</span></div>' +
+        '<div class="modal-row"><span>Photo</span><span class="incident-value">' + renderIncidentPhotoCell(incident) + '</span></div>' +
+        '<div class="modal-row"><span>Date and Time of the Incident</span><span class="incident-value">' + escapeHtml(incident.recordedAt) + '</span></div>' +
+        '<div class="modal-row"><span>Creation Date</span><span class="incident-value">' + escapeHtml(incident.createdAt) + '</span></div>' +
+        '<div class="modal-row"><span>Last Update Date</span><span class="incident-value">' + escapeHtml(incident.updatedAt) + '</span></div>';
+      return html;
+    }
+
+    function openIncidentsModal(appointment) {
+      currentIncidentAppointment = appointment;
+      currentIncidentIndex = 0;
+      incidentsModalTitle.textContent = 'Incidents — ' + appointment.folio;
+      refreshIncidentsModalBody();
+      incidentsModal.classList.remove('hidden');
+    }
+
+    function refreshIncidentsModalBody() {
+      var incidents = currentIncidentAppointment.incidents || [];
+      incidentsModalBody.innerHTML = renderIncidentContent(incidents[currentIncidentIndex], currentIncidentIndex, incidents.length);
+      bindIncidentPhotoThumbs(incidentsModalBody);
+      var prevBtn = document.getElementById('incPrev');
+      var nextBtn = document.getElementById('incNext');
+      if (prevBtn) {
+        prevBtn.addEventListener('click', function() {
+          if (currentIncidentIndex > 0) {
+            currentIncidentIndex--;
+            refreshIncidentsModalBody();
+          }
+        });
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener('click', function() {
+          if (currentIncidentIndex < incidents.length - 1) {
+            currentIncidentIndex++;
+            refreshIncidentsModalBody();
+          }
+        });
+      }
+    }
+
+    function closeIncidentsModalFn() {
+      closePhotoViewer();
+      incidentsModal.classList.add('hidden');
+      currentIncidentAppointment = null;
+    }
+
+    closeIncidentsModal.addEventListener('click', closeIncidentsModalFn);
+    incidentsModal.addEventListener('click', function(e) {
+      if (e.target === incidentsModal) closeIncidentsModalFn();
+    });
+    btnPhotoClose.addEventListener('click', closePhotoViewer);
+    btnPhotoZoomIn.addEventListener('click', function() { setPhotoZoom(0.25); });
+    btnPhotoZoomOut.addEventListener('click', function() { setPhotoZoom(-0.25); });
+    photoViewerOverlay.addEventListener('click', function(e) {
+      if (e.target === photoViewerOverlay) closePhotoViewer();
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        if (!photoViewerOverlay.classList.contains('hidden')) {
+          closePhotoViewer();
+          return;
+        }
+        if (!incidentsModal.classList.contains('hidden')) {
+          closeIncidentsModalFn();
+        }
+      }
+    });
+
+    exportBtn.addEventListener('click', function() {
+      if (!exportBtn.disabled) {
+        alert('Export to Excel — UI prototype only (no file generated).');
+      }
+    });
+
+    searchBtn.addEventListener('click', function() {
+      if (!validateCriteria({ showAll: true })) return;
+      runQuery();
+    });
+
+    btnFirstPage.addEventListener('click', function() { goToPage(1); });
+    btnPrevPage.addEventListener('click', function() { goToPage(paginationState.currentPage - 1); });
+    btnNextPage.addEventListener('click', function() { goToPage(paginationState.currentPage + 1); });
+    btnLastPage.addEventListener('click', function() {
+      var page = getPageSlice();
+      goToPage(page.totalPages);
+    });
+    paginationPages.addEventListener('click', function(e) {
+      var button = e.target.closest('[data-page]');
+      if (!button) return;
+      goToPage(parseInt(button.getAttribute('data-page'), 10));
+    });
+    pageSizeSelect.addEventListener('change', function() {
+      paginationState.pageSize = parseInt(pageSizeSelect.value, 10) || 10;
+      paginationState.currentPage = 1;
+      renderResultsPage();
+    });
+
+    populateCustomers();
+    initTableFilterRows();
+    syncSplitTableRowHeights();
+    initDatePickers();
+    updateSearchButton();
+  </script>
+</body>
+</html>
